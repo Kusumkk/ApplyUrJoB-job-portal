@@ -7,8 +7,11 @@ const {
   updateApplicationStatus,
 } = require("../controllers/applicationController");
 
-router.post("/", applyJob);
-router.get("/", getApplications);
-router.put("/:id", updateApplicationStatus);
+const { protect } = require("../middleware/authMiddleware");
+
+// All application routes require authentication
+router.post("/", protect, applyJob);
+router.get("/", protect, getApplications);
+router.put("/:id", protect, updateApplicationStatus);
 
 module.exports = router;

@@ -1,7 +1,21 @@
+
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
-import { Mail, Lock, Briefcase } from "lucide-react";
+import toast from "react-hot-toast";
+import {
+  Mail,
+  Lock,
+  BriefcaseBusiness,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  Sparkles,
+  ShieldCheck,
+  CheckCircle2,
+} from "lucide-react";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 function Login() {
   const navigate = useNavigate();
@@ -10,6 +24,9 @@ function Login() {
     email: "",
     password: "",
   });
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -22,116 +39,226 @@ function Login() {
     e.preventDefault();
 
     try {
+      setLoading(true);
+
       const response = await axios.post(
-        "http://localhost:5000/api/auth/login",
+        `${API_URL}/api/auth/login`,
         formData
       );
 
-      localStorage.setItem("token", response.data.token);
-      localStorage.setItem(
-        "user",
-        JSON.stringify(response.data.user)
-      );
+      const { token, user } = response.data;
 
-      if (response.data.user.role === "recruiter") {
-        navigate("/recruiter-dashboard");
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
+      toast.success("Welcome back!");
+
+      if (user.role === "admin") {
+        navigate("/admin-dashboard", { replace: true });
       } else {
-        navigate("/candidate-dashboard");
+        navigate("/jobs", { replace: true });
       }
     } catch (error) {
-      alert("Invalid Email or Password");
+      toast.error(
+        error.response?.data?.message || "Invalid email or password"
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-slate-50">
+      <div className="grid min-h-screen lg:grid-cols-2">
 
-      <div className="bg-white shadow-2xl rounded-2xl w-full max-w-md p-8">
+        {/* Left promotional section */}
+        <section className="relative hidden overflow-hidden bg-slate-950 lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
+          <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl" />
+          <div className="absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl" />
 
-        <div className="text-center mb-8">
+          <div className="relative z-10">
+            <Link to="/" className="inline-flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-white">
+                <BriefcaseBusiness size={25} />
+              </div>
 
-          <Briefcase
-            className="mx-auto text-blue-600"
-            size={50}
-          />
-
-          <h1 className="text-3xl font-bold mt-4">
-            Welcome Back
-          </h1>
-
-          <p className="text-gray-500 mt-2">
-            Sign in to HireFlow
-          </p>
-
-        </div>
-
-        <form
-          onSubmit={handleLogin}
-          className="space-y-6"
-        >
-
-          <div className="relative">
-
-            <Mail
-              className="absolute left-3 top-3 text-gray-400"
-              size={20}
-            />
-
-            <input
-              type="email"
-              name="email"
-              placeholder="Email"
-              value={formData.email}
-              onChange={handleChange}
-              className="w-full border rounded-lg pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none"
-              required
-            />
-
+              <span className="text-2xl font-extrabold tracking-tight text-white">
+                ApplyUrJoB<span className="text-blue-400">.</span>
+              </span>
+            </Link>
           </div>
 
-          <div className="relative">
+          <div className="relative z-10 max-w-xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-400/10 px-4 py-2 text-sm font-medium text-blue-200">
+              <Sparkles size={16} />
+              Your career journey starts here
+            </span>
 
-            <Lock
-              className="absolute left-3 top-3 text-gray-400"
-              size={20}
-            />
+            <h1 className="mt-7 text-4xl font-extrabold !text-white leading-tight text-white xl:text-5xl">
+              Discover opportunities.
+              <span className="mt-2 block text-blue-400">
+                Create your future.
+              </span>
+            </h1>
 
-            <input
-              type="password"
-              name="password"
-              placeholder="Password"
-              value={formData.password}
-              onChange={handleChange}
-              className="w-full border rounded-lg pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none"
-              required
-            />
+            <p className="mt-6 max-w-lg text-lg leading-8 text-slate-300">
+              Find exciting opportunities, connect with companies and take
+              the next step towards your dream career.
+            </p>
 
+            <div className="mt-9 space-y-5">
+              {[
+                "Explore exciting job opportunities",
+                "Find roles that match your skills",
+                "Keep track of your applications",
+              ].map((item) => (
+                <div key={item} className="flex items-center gap-3 text-slate-200">
+                  <CheckCircle2 size={20} className="shrink-0 text-blue-400" />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <button
-            type="submit"
-            className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition"
-          >
-            Login
-          </button>
+          <div className="relative z-10 border-t border-white/10 pt-6 text-sm text-slate-400">
+            Find. Apply. Grow. — ApplyUrJoB
+          </div>
+        </section>
 
-        </form>
+        {/* Right login section */}
+        <section className="flex items-center justify-center px-5 py-12 sm:px-8 lg:px-12">
+          <div className="w-full max-w-md">
 
-        <p className="text-center mt-6 text-gray-600">
+            {/* Mobile logo */}
+            <Link
+              to="/"
+              className="mb-10 flex items-center justify-center gap-3 lg:hidden"
+            >
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white">
+                <BriefcaseBusiness size={23} />
+              </div>
 
-          Don't have an account?
+              <span className="text-2xl font-extrabold tracking-tight text-slate-900">
+                ApplyUrJoB<span className="text-blue-600">.</span>
+              </span>
+            </Link>
 
-          <Link
-            to="/register"
-            className="text-blue-600 font-semibold ml-1"
-          >
-            Register
-          </Link>
+            {/* Heading */}
+            <div className="mb-9">
+              <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+                <Sparkles size={14} />
+                Welcome back
+              </span>
 
-        </p>
+              <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+                Sign in to your account
+              </h2>
 
+              <p className="mt-3 leading-7 text-slate-500">
+                Enter your details below to continue your career journey.
+              </p>
+            </div>
+
+            {/* Login form */}
+            <form onSubmit={handleLogin} className="space-y-6">
+
+              {/* Email */}
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  Email Address
+                </label>
+
+                <div className="group relative">
+                  <Mail
+                    size={19}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-blue-600"
+                  />
+
+                  <input
+                    type="email"
+                    name="email"
+                    placeholder="Enter your email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    className="w-full rounded-xl border border-slate-200 bg-white py-4 pl-12 pr-4 text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                    required
+                    autoComplete="email"
+                  />
+                </div>
+              </div>
+
+              {/* Password */}
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  Password
+                </label>
+
+                <div className="group relative">
+                  <Lock
+                    size={19}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-blue-600"
+                  />
+
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    placeholder="Enter your password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    className="w-full rounded-xl border border-slate-200 bg-white py-4 pl-12 pr-12 text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                    required
+                    autoComplete="current-password"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-blue-600"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={19} />
+                    ) : (
+                      <Eye size={19} />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-4 font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              >
+                {loading ? "Signing In..." : "Sign In"}
+                {!loading && <ArrowRight size={19} />}
+              </button>
+            </form>
+
+            {/* Security information */}
+            <div className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-400">
+              <ShieldCheck size={16} className="text-emerald-600" />
+              Your account information is securely handled.
+            </div>
+
+            {/* Register link */}
+            <div className="mt-8 border-t border-slate-200 pt-7 text-center">
+              <p className="text-sm text-slate-500">
+                Don't have an account?
+
+                <Link
+                  to="/register"
+                  className="ml-2 font-bold text-blue-600 transition hover:text-blue-800"
+                >
+                  Create Account
+                </Link>
+              </p>
+            </div>
+
+          </div>
+        </section>
       </div>
-
     </div>
   );
 }

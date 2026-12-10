@@ -1,22 +1,28 @@
+
 import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
 import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
-import Input from "../components/ui/Input";
 import DashboardLayout from "../layouts/DashboardLayout";
 
-function CreateJob() {
-  const [formData, setFormData] = useState({
-    title: "",
-    company: "",
-    location: "",
-    salary: "",
-    skills: "",
-    description: "",
-  });
+const initialFormData = {
+  title: "",
+  company: "",
+  location: "",
+  salary: "",
+  skills: "",
+  description: "",
+  employmentType: "Full-time",
+  experience: "",
+  eligibility: "",
+  applicationUrl: "",
+  status: "draft",
+};
 
+function CreateJob() {
+  const [formData, setFormData] = useState(initialFormData);
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
@@ -29,31 +35,53 @@ function CreateJob() {
   const createJob = async (e) => {
     e.preventDefault();
 
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      toast.error("Please login first");
+      return;
+    }
+
     try {
       setLoading(true);
 
+      const payload = {
+        ...formData,
+        salary: formData.salary.trim()
+          ? Number(formData.salary)
+          : null,
+        skills: formData.skills
+          .split(",")
+          .map((skill) => skill.trim())
+          .filter(Boolean),
+      };
+
+      const API_URL =
+        import.meta.env.VITE_API_URL || "http://localhost:5000";
+
       await axios.post(
-        "http://localhost:5000/api/jobs",
+        `${API_URL}/api/admin/jobs`,
+        payload,
         {
-          ...formData,
-          skills: formData.skills
-            .split(",")
-            .map((skill) => skill.trim()),
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
-      toast.success("Job Posted Successfully");
+      toast.success(
+        formData.status === "published"
+          ? "Job published successfully!"
+          : "Job saved as draft!"
+      );
 
-      setFormData({
-        title: "",
-        company: "",
-        location: "",
-        salary: "",
-        skills: "",
-        description: "",
-      });
+      setFormData(initialFormData);
     } catch (error) {
-      toast.error("Failed to Post Job");
+      console.error("Create Job Error:", error.response?.data || error);
+
+      toast.error(
+        error.response?.data?.message || "Failed to create job"
+      );
     } finally {
       setLoading(false);
     }
@@ -62,75 +90,208 @@ function CreateJob() {
   return (
     <DashboardLayout>
       <Card>
+        <div className="max-w-3xl mx-auto">
 
-        <h1 className="text-3xl font-bold mb-2">
-          Create Job
-        </h1>
+          <h1 className="text-3xl font-bold mb-2">
+            Add New Job
+          </h1>
 
-        <p className="text-gray-500 mb-8">
-          Publish a new opportunity for candidates.
-        </p>
+          <p className="text-gray-500 mb-8">
+            Create and publish a job opportunity on ApplyUrJoB.
+          </p>
 
-        <form
-          onSubmit={createJob}
-          className="space-y-5"
-        >
+          <form onSubmit={createJob} className="space-y-5">
 
-          <Input
-            name="title"
-            placeholder="Job Title"
-            value={formData.title}
-            onChange={handleChange}
-          />
+            {/* Job Title */}
+            <div>
+              <label className="block font-medium mb-2">
+                Job Title *
+              </label>
+              <input
+                name="title"
+                placeholder="e.g. Full Stack Developer"
+                value={formData.title}
+                onChange={handleChange}
+                className="w-full border rounded-xl px-4 py-3"
+                required
+              />
+            </div>
 
-          <Input
-            name="company"
-            placeholder="Company Name"
-            value={formData.company}
-            onChange={handleChange}
-          />
+            {/* Company */}
+            <div>
+              <label className="block font-medium mb-2">
+                Company Name *
+              </label>
+              <input
+                name="company"
+                placeholder="Company name"
+                value={formData.company}
+                onChange={handleChange}
+                className="w-full border rounded-xl px-4 py-3"
+                required
+              />
+            </div>
 
-          <Input
-            name="location"
-            placeholder="Location"
-            value={formData.location}
-            onChange={handleChange}
-          />
+            {/* Location */}
+            <div>
+              <label className="block font-medium mb-2">
+                Job Location *
+              </label>
+              <input
+                name="location"
+                placeholder="e.g. Hyderabad / Remote"
+                value={formData.location}
+                onChange={handleChange}
+                className="w-full border rounded-xl px-4 py-3"
+                required
+              />
+            </div>
 
-          <Input
-            name="salary"
-            type="number"
-            placeholder="Salary"
-            value={formData.salary}
-            onChange={handleChange}
-          />
+            {/* Salary */}
+            <div>
+              <label className="block font-medium mb-2">
+                Annual Salary (INR)
+              </label>
+              <input
+                type="number"
+                name="salary"
+                min="0"
+                placeholder="e.g. 600000"
+                value={formData.salary}
+                onChange={handleChange}
+                className="w-full border rounded-xl px-4 py-3"
+              />
+            </div>
 
-          <Input
-            name="skills"
-            placeholder="Skills (React, Node.js, MongoDB)"
-            value={formData.skills}
-            onChange={handleChange}
-          />
+            {/* Employment Type */}
+            <div>
+              <label className="block font-medium mb-2">
+                Employment Type *
+              </label>
+              <select
+                name="employmentType"
+                value={formData.employmentType}
+                onChange={handleChange}
+                className="w-full border rounded-xl px-4 py-3"
+              >
+                <option value="Full-time">Full-time</option>
+                <option value="Part-time">Part-time</option>
+                <option value="Internship">Internship</option>
+                <option value="Contract">Contract</option>
+              </select>
+            </div>
 
-          <textarea
-            name="description"
-            rows="5"
-            placeholder="Job Description"
-            value={formData.description}
-            onChange={handleChange}
-            className="w-full border rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none"
-          />
+            {/* Experience */}
+            <div>
+              <label className="block font-medium mb-2">
+                Experience Required
+              </label>
+              <input
+                name="experience"
+                placeholder="e.g. Fresher / 0-2 Years"
+                value={formData.experience}
+                onChange={handleChange}
+                className="w-full border rounded-xl px-4 py-3"
+              />
+            </div>
 
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={loading}
-          >
-            {loading ? "Posting..." : "Post Job"}
-          </Button>
+            {/* Eligibility */}
+            <div>
+              <label className="block font-medium mb-2">
+                Eligibility
+              </label>
+              <textarea
+                name="eligibility"
+                rows="3"
+                placeholder="e.g. B.Tech graduates, 2026 batch..."
+                value={formData.eligibility}
+                onChange={handleChange}
+                className="w-full border rounded-xl px-4 py-3"
+              />
+            </div>
 
-        </form>
+            {/* Skills */}
+            <div>
+              <label className="block font-medium mb-2">
+                Required Skills
+              </label>
+              <input
+                name="skills"
+                placeholder="React, Node.js, MongoDB"
+                value={formData.skills}
+                onChange={handleChange}
+                className="w-full border rounded-xl px-4 py-3"
+              />
+              <p className="text-sm text-gray-500 mt-1">
+                Separate skills using commas.
+              </p>
+            </div>
 
+            {/* Job Description */}
+            <div>
+              <label className="block font-medium mb-2">
+                Job Description *
+              </label>
+              <textarea
+                name="description"
+                rows="7"
+                placeholder="Enter complete job description..."
+                value={formData.description}
+                onChange={handleChange}
+                className="w-full border rounded-xl px-4 py-3"
+                required
+              />
+            </div>
+
+            {/* External Application URL */}
+            <div>
+              <label className="block font-medium mb-2">
+                Company Application URL *
+              </label>
+              <input
+                type="url"
+                name="applicationUrl"
+                placeholder="https://company.com/careers/apply"
+                value={formData.applicationUrl}
+                onChange={handleChange}
+                className="w-full border rounded-xl px-4 py-3"
+                required
+              />
+              <p className="text-sm text-gray-500 mt-1">
+                Users will be redirected to this company's application page.
+              </p>
+            </div>
+
+            {/* Publishing Status */}
+            <div>
+              <label className="block font-medium mb-2">
+                Job Status
+              </label>
+              <select
+                name="status"
+                value={formData.status}
+                onChange={handleChange}
+                className="w-full border rounded-xl px-4 py-3"
+              >
+                <option value="draft">Save as Draft</option>
+                <option value="published">Publish Job</option>
+              </select>
+            </div>
+
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={loading}
+            >
+              {loading
+                ? "Saving..."
+                : formData.status === "published"
+                ? "Publish Job"
+                : "Save Draft"}
+            </Button>
+
+          </form>
+        </div>
       </Card>
     </DashboardLayout>
   );

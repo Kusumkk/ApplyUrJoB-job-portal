@@ -1,17 +1,24 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Navbar from "./components/Navbar";
-import CandidateDashboard from "./pages/CandidateDashboard";
 import Jobs from "./pages/Jobs";
 import CreateJob from "./pages/CreateJob";
-import MyApplications from "./pages/MyApplications";
-import RecruiterDashboard from "./pages/RecruiterDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
-import UploadResume from "./pages/UploadResume";
 import Profile from "./pages/Profile";
+import MyApplications from "./pages/MyApplications";
+
+// Admin pages
+import AdminDashboard from "./pages/AdminDashboard";
+import ManageJobs from "./pages/ManageJobs";
+
+// Job details page
+import JobDetails from "./pages/JobDetails";
+import EditJob from "./pages/EditJob";
+import Footer from "./components/Footer";
 
 function App() {
   return (
@@ -19,73 +26,95 @@ function App() {
       <Navbar />
 
       <Routes>
+        {/* Public pages */}
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        <Route
-          path="/candidate-dashboard"
-          element={
-            <ProtectedRoute>
-              <CandidateDashboard />
-            </ProtectedRoute>
-          }
-        />
-
+        {/* Normal user and admin job browsing */}
         <Route
           path="/jobs"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["user", "admin"]}>
               <Jobs />
             </ProtectedRoute>
           }
         />
 
         <Route
-          path="/create-job"
+          path="/jobs/:id"
           element={
-            <ProtectedRoute>
-              <CreateJob />
+            <ProtectedRoute allowedRoles={["user", "admin"]}>
+              <JobDetails />
             </ProtectedRoute>
           }
         />
 
+        {/* User profile */}
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute allowedRoles={["user"]}>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* User application tracking */}
         <Route
           path="/my-applications"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["user"]}>
               <MyApplications />
             </ProtectedRoute>
           }
         />
 
+        {/* Admin dashboard */}
         <Route
-          path="/recruiter-dashboard"
+          path="/admin-dashboard"
           element={
-            <ProtectedRoute>
-              <RecruiterDashboard />
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />
 
+        {/* Admin job management */}
         <Route
-          path="/upload-resume"
+          path="/admin-jobs"
           element={
-           <ProtectedRoute>
-              <UploadResume />
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <ManageJobs />
             </ProtectedRoute>
           }
         />
 
+        {/* Admin create job */}
         <Route
-  path="/profile"
-  element={
-    <ProtectedRoute>
-      <Profile />
-    </ProtectedRoute>
-  }
-/>
+          path="/create-job"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <CreateJob />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Admin edit job */}
+        <Route
+          path="/admin-jobs/:id/edit"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <EditJob />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Redirect unknown routes */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+
+      <Footer />
     </BrowserRouter>
   );
 }
