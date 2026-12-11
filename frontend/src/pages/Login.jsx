@@ -50,6 +50,7 @@ function Login() {
 
       localStorage.setItem("token", token);
       localStorage.setItem("user", JSON.stringify(user));
+      window.dispatchEvent(new Event("authChanged"));
 
       toast.success("Welcome back!");
 

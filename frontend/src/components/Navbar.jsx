@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Link,
   NavLink,
@@ -31,6 +30,17 @@ function Navbar() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [user, setUser] = useState(getStoredUser);
+  useEffect(() => {
+  const updateUser = () => {
+    setUser(getStoredUser());
+  };
+
+  window.addEventListener("authChanged", updateUser);
+
+  return () => {
+    window.removeEventListener("authChanged", updateUser);
+  };
+}, []);
 
   const token = localStorage.getItem("token");
   const isAdmin = user?.role === "admin";
@@ -39,7 +49,7 @@ function Navbar() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("resume");
-
+    window.dispatchEvent(new Event("authChanged"));
     setUser(null);
     setMobileMenuOpen(false);
     navigate("/login", { replace: true });
